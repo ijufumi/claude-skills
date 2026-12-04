@@ -37,7 +37,7 @@
     },
     {
       "name": "create-pr",
-      "description": "カレントブランチのコミット内容を要約し、マージ先ブランチ（未指定時は main / master を自動検出）に対する GitHub Pull Request を作成するスキル。マージ先・PR タイトル/本文・push 可否をユーザー確認・MCP 優先・gh フォールバック",
+      "description": "カレントブランチのコミット内容を要約し、マージ先ブランチ（未指定時は main / master を自動検出）に対する GitHub Pull Request を作成するスキル。マージ先・PR タイトル/本文・push 可否をユーザー確認・PR 作成後は CI の結果を確認し失敗時は原因調査・修正（承認制）まで対応・MCP 優先・gh フォールバック",
       "source": "./skills/create-pr"
     },
     {
