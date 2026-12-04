@@ -366,10 +366,12 @@ test: <テスト対象>のユニットテストを追加
 - DB統合テスト: XX件
 - モックテスト: XX件
 
-Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>
+{CO_AUTHORED_BY}
 EOF
 )"
 ```
+
+> `{CO_AUTHORED_BY}` は、実行環境（Claude Code の system reminder 等）が指定するコミット帰属行に置き換える。モデル名は実行中のモデルに依存するため、スキル内に固定で書かない。指定がない場合や、ユーザーが帰属行を不要としている場合は行ごと省略する。
 
 ### 10-2: プッシュとPR作成
 
