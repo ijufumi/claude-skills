@@ -4,22 +4,24 @@
 
 ## 新しいスキルを追加する場合
 
-1. `skills/` 配下にスキル名のディレクトリを作成する
-2. `template/SKILL.md` を参考に `SKILL.md` を作成する
-3. スクリプトがある場合は `scripts/` サブディレクトリに配置する
-4. `.claude-plugin/marketplace.json` の `plugins` 配列にエントリを追加する
+1. `skills/<your-skill-name>/skills/` ディレクトリを作成する
+2. 既存スキル（例: `skills/create-pr/skills/SKILL.md`）を参考に `skills/<your-skill-name>/skills/SKILL.md` を作成する
+3. スクリプトがある場合は `skills/<your-skill-name>/skills/scripts/` に配置する
+4. `.claude-plugin/marketplace.json` の `plugins` 配列にエントリを追加する（`source` は `./skills/<your-skill-name>`）
 5. ルートの `README.md` のスキル一覧テーブルを更新する
 6. Pull Request を作成する
 
 ## ディレクトリ構成
 
 ```
-skills/your-skill-name/
-├── SKILL.md              # 必須: スキル本体
-├── scripts/              # 任意: ヘルパースクリプト
-│   └── helper.py
-└── references/           # 任意: 参考ドキュメント
-    └── guide.md
+skills/your-skill-name/       # プラグインのルート（marketplace.json の source が指す）
+├── skills/
+│   ├── SKILL.md          # 必須: スキル本体
+│   ├── scripts/          # 任意: ヘルパースクリプト
+│   │   └── helper.py
+│   └── references/       # 任意: 参考ドキュメント
+│       └── guide.md
+└── evals/                # 任意: 評価用データ
 ```
 
 ## SKILL.md のルール
