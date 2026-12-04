@@ -34,10 +34,14 @@ Claude Code / Claude.ai 向けのカスタムスキルコレクション。
 ```bash
 # 全スキルを個人用ディレクトリに配置
 git clone https://github.com/ijufumi/claude-skills.git
-cp -r claude-skills/skills/* ~/.claude/skills/
+mkdir -p ~/.claude/skills
+for dir in claude-skills/skills/*/skills; do
+  name=$(basename "$(dirname "$dir")")
+  [ -f "$dir/SKILL.md" ] && cp -r "$dir" ~/.claude/skills/"$name"
+done
 
-# または特定のスキルだけ
-cp -r claude-skills/skills/dependabot-alerts ~/.claude/skills/
+# または特定のスキルだけ（SKILL.md は skills/<name>/skills/ 配下にある）
+cp -r claude-skills/skills/dependabot-alerts/skills ~/.claude/skills/dependabot-alerts
 ```
 
 ### プロジェクト固有（チーム共有）
@@ -45,7 +49,7 @@ cp -r claude-skills/skills/dependabot-alerts ~/.claude/skills/
 ```bash
 # プロジェクトルートに配置して Git 管理
 mkdir -p .claude/skills
-cp -r /path/to/claude-skills/skills/dependabot-alerts .claude/skills/
+cp -r /path/to/claude-skills/skills/dependabot-alerts/skills .claude/skills/dependabot-alerts
 git add .claude/skills/
 git commit -m "Add dependabot-alerts skill"
 ```
