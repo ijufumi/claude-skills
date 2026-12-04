@@ -439,7 +439,7 @@ def format_markdown(alerts: list[dict], analysis: dict) -> str:
 
 
 def format_plan_template(alerts: list[dict], analysis: dict, extra_info: dict) -> str:
-    """修正計画書テンプレートを生成する。拡張思考で埋める部分を明示。"""
+    """修正計画書テンプレートを生成する。Step 6 の検討結果で埋める部分を明示。"""
     lines = []
     lines.append("# Dependabot Alerts 修正計画書\n")
     lines.append(f"**生成日時**: {datetime.now().strftime('%Y-%m-%d %H:%M')}\n")
@@ -456,8 +456,8 @@ def format_plan_template(alerts: list[dict], analysis: dict, extra_info: dict) -
     if age.get("over_90_days", 0) > 0:
         lines.append(f"- ⚠️ **90日以上未対応のアラート**: {age['over_90_days']} 件")
 
-    lines.append(f"- **全体的なリスク評価**: [拡張思考で評価]")
-    lines.append(f"- **推奨対応タイムライン**: [拡張思考で策定]\n")
+    lines.append(f"- **全体的なリスク評価**: [要検討: 評価]")
+    lines.append(f"- **推奨対応タイムライン**: [要検討: 策定]\n")
 
     # 優先度グループごとの詳細
     priority_desc = {
@@ -498,12 +498,12 @@ def format_plan_template(alerts: list[dict], analysis: dict, extra_info: dict) -
                 for loc in a["usage_locations"][:5]:
                     lines.append(f"  - `{loc}`")
 
-            lines.append(f"- **実影響度評価**: [拡張思考で評価]")
-            lines.append(f"- **推奨修正方針**: [拡張思考で決定]")
-            lines.append(f"- **修正コマンド**: [拡張思考で提示]")
-            lines.append(f"- **Breaking Changes リスク**: [拡張思考で評価]")
-            lines.append(f"- **必要なテスト**: [拡張思考で策定]")
-            lines.append(f"- **見積もり工数**: [拡張思考で判定]\n")
+            lines.append(f"- **実影響度評価**: [要検討: 評価]")
+            lines.append(f"- **推奨修正方針**: [要検討: 決定]")
+            lines.append(f"- **修正コマンド**: [要検討: 提示]")
+            lines.append(f"- **Breaking Changes リスク**: [要検討: 評価]")
+            lines.append(f"- **必要なテスト**: [要検討: 策定]")
+            lines.append(f"- **見積もり工数**: [要検討: 判定]\n")
 
     # テスト・CI情報
     test_info = extra_info.get("test_info", {})
@@ -517,9 +517,9 @@ def format_plan_template(alerts: list[dict], analysis: dict, extra_info: dict) -
     else:
         lines.append("- **テストファイル**: 未検出 ⚠️")
 
-    lines.append("- **PR 分割方針**: [拡張思考で策定]")
-    lines.append("- **作業の依存関係**: [拡張思考で整理]")
-    lines.append("- **ロールバック計画**: [拡張思考で策定]\n")
+    lines.append("- **PR 分割方針**: [要検討: 策定]")
+    lines.append("- **作業の依存関係**: [要検討: 整理]")
+    lines.append("- **ロールバック計画**: [要検討: 策定]\n")
 
     # Dependabot 設定
     dep_config = extra_info.get("dependabot_config")
@@ -528,7 +528,7 @@ def format_plan_template(alerts: list[dict], analysis: dict, extra_info: dict) -
         lines.append(f"- **dependabot.yml**: `{dep_config['path']}` に設定あり")
     else:
         lines.append("- **dependabot.yml**: 未設定 → 作成を推奨")
-    lines.append("- [拡張思考で中長期改善を提案]\n")
+    lines.append("- [要検討: 中長期改善を提案]\n")
 
     return "\n".join(lines)
 

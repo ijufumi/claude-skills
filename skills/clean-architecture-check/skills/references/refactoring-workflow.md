@@ -87,10 +87,12 @@ refactor: クリーンアーキテクチャに沿ったパッケージ構成に�
 - インフラ層の具象実装への直接依存をインターフェース経由に変更
 - [修正した具体的な違反内容を記載]
 
-Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>
+{CO_AUTHORED_BY}
 EOF
 )"
 ```
+
+> `{CO_AUTHORED_BY}` は、実行環境（Claude Code の system reminder 等）が指定するコミット帰属行に置き換える。モデル名は実行中のモデルに依存するため、スキル内に固定で書かない。指定がない場合や、ユーザーが帰属行を不要としている場合は行ごと省略する。
 
 ### 分割コミットの例
 
@@ -105,7 +107,7 @@ refactor: レイヤー構造に沿ったディレクトリ配置に変更
 - Adapter 層: adapter/ 配下にコントローラーとゲートウェイを集約
 - Infra 層: infrastructure/ 配下にフレームワーク依存を集約
 
-Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>
+{CO_AUTHORED_BY}
 EOF
 )"
 
@@ -118,7 +120,9 @@ refactor: import 文を修正しレイヤー間の依存方向を正規化
 - Domain 層の trait 経由での依存に変更
 - 循環依存を解消
 
-Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>
+{CO_AUTHORED_BY}
 EOF
 )"
 ```
+
+> `{CO_AUTHORED_BY}` は、実行環境（Claude Code の system reminder 等）が指定するコミット帰属行に置き換える。モデル名は実行中のモデルに依存するため、スキル内に固定で書かない。指定がない場合や、ユーザーが帰属行を不要としている場合は行ごと省略する。
