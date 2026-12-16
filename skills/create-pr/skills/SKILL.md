@@ -52,7 +52,9 @@ GitHub 操作に使えるツールを確認し、以下の順で優先する。
 
 ## Step 2: リポジトリ / ブランチ情報の収集
 
-以下の情報を収集する。
+最初に、ブランチの状態にかかわらず下記「4-1. `.git/info/exclude` への追記」を実行して `.claude/worktrees/` を Git の管理対象外にしておく（冪等なので毎回実行してよい）。
+
+続いて以下の情報を収集する。
 
 ```bash
 # リポジトリ（owner/repo）の特定
@@ -84,8 +86,61 @@ MCP の場合は `mcp__github__get_me` でアクセス可能なユーザーを�
 1. **変更内容の要約**: `git status --porcelain` と `git diff` / `git diff --cached` を読み、ステージ / 未ステージ / 未追跡ファイルをまとめて「何を変えたか」を 3〜5 語程度の短い英語スラッグに要約する（例: `add-create-pr-skill`, `fix-login-validation`, `update-readme-install`）。
 2. **ブランチ名の生成**: リポジトリの既存 PR / 直近ブランチ名の命名規則を `git log --all --pretty='%D' | head -50` や `gh pr list --state all --limit 20 --json headRefName -q '.[].headRefName'` で確認し、プレフィックス（`feat/` / `fix/` / `docs/` / `chore/` 等）を揃える。規則が判別できない場合は `work/` + スラッグを既定とする。
 3. **ユーザーへの提示**: 生成したブランチ名を 1 行で提示して承認を取る（例: `作業ブランチとして 'feat/add-create-pr-skill' を作成して続行してよいですか？`）。ユーザーから別名の指示があればそれを採用する。
-4. **ブランチ作成**: `git switch -c <BRANCH_NAME>` で作成してカレントを切り替える。未コミット変更はそのまま新ブランチに引き継がれる（`main` / `master` 側には残らない）。
+4. **ブランチ作成（worktree）**: `git switch -c` でカレントを切り替えるのではなく、**`git worktree` で `.claude/worktrees/` 配下に新しい作業ツリーを作成し、そちらに切り替える**。メインの作業ツリーはベースブランチのまま残す。手順は下記「worktree によるブランチ作成」を参照。
 5. **コミット可否の確認**: この時点でまだ未コミットの変更がある場合、Step 7 の本文ドラフト提示の直前でユーザーに「この内容でコミットしてから PR 作成してよいですか？」と確認する。勝手に `git commit` しない。承認後にコミットメッセージ案も合わせて提示してから実行する。
+
+### worktree によるブランチ作成
+
+#### 4-1. `.git/info/exclude` への追記（Step 2 の冒頭で毎回実行）
+
+`.claude/worktrees/` が Git の管理対象（未追跡ファイル）として現れないよう、worktree を作る前に `.git/info/exclude` へ追記する。ファイルが存在しなければ作成してから追記する。既に同じ行があれば何もしない（冪等）。
+
+```bash
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+# .git がファイル（既存 worktree 内など）の場合も正しい exclude を指すよう --git-path で解決する
+EXCLUDE_FILE="$(git rev-parse --path-format=absolute --git-path info/exclude)"
+mkdir -p "$(dirname "${EXCLUDE_FILE}")"
+touch "${EXCLUDE_FILE}"
+grep -qxF '.claude/worktrees/' "${EXCLUDE_FILE}" || {
+  # 末尾が改行で終わっていない場合に行が連結されないよう改行を補う
+  [ -s "${EXCLUDE_FILE}" ] && [ "$(tail -c1 "${EXCLUDE_FILE}")" != "" ] && echo >> "${EXCLUDE_FILE}"
+  echo '.claude/worktrees/' >> "${EXCLUDE_FILE}"
+}
+```
+
+- `.git/info/exclude` はローカル専用の除外設定であり、`.gitignore` と違ってコミットされない。**`.gitignore` には追記しない**。
+- この追記はユーザー確認なしで実行してよい（ローカル設定のみで、追記済みなら変化しない）。
+- 次の 4-2 の `git stash -u` は ignore / exclude 対象を含めないため、**必ず 4-2 より前に実行する**（`.claude/worktrees/` 配下が stash に巻き込まれるのを防ぐ）。
+
+#### 4-2. worktree の作成と未コミット変更の移動
+
+worktree のディレクトリ名はブランチ名の `/` を `-` に置き換えたもの（例: `feat/add-create-pr-skill` → `.claude/worktrees/feat-add-create-pr-skill`）とする。同名ディレクトリが既に存在する場合は作成せず、ユーザーに別名を確認する。
+
+```bash
+BRANCH_NAME="feat/add-create-pr-skill"
+WORKTREE_DIR="${REPO_ROOT}/.claude/worktrees/${BRANCH_NAME//\//-}"
+
+# 未コミット変更（未追跡ファイル含む）がある場合のみ stash して worktree 側へ移す
+HAS_CHANGES=0
+[ -n "$(git status --porcelain)" ] && HAS_CHANGES=1
+[ "${HAS_CHANGES}" = 1 ] && git stash push -u -m "create-pr: move to ${BRANCH_NAME}"
+
+# 現在の HEAD を起点に新ブランチ付きの worktree を作成
+git worktree add -b "${BRANCH_NAME}" "${WORKTREE_DIR}" HEAD
+
+# worktree 側で stash を復元（ステージ状態も復元する）
+[ "${HAS_CHANGES}" = 1 ] && git -C "${WORKTREE_DIR}" stash pop --index
+```
+
+- worktree は通常のブランチ切り替えと異なり未コミット変更を引き継がないため、上記のように `stash` → `worktree add` → worktree 側で `stash pop` して変更を移す。結果としてメインの作業ツリー（`main` / `master`）はクリーンな状態に戻る。
+- `stash pop` が失敗した場合（コンフリクト等）は stash を削除せずに残したまま中断し、`git stash list` の該当エントリと worktree のパスをユーザーに報告して判断を仰ぐ。
+- `git worktree add` が失敗した場合（同名ブランチが既に存在する等）は、stash 済みであればメイン作業ツリーで `git stash pop --index` して元の状態に戻してから、エラー内容をユーザーに報告する。
+
+#### 4-3. 以降の Step の作業ディレクトリ
+
+worktree 作成後は、**以降のすべての Step（コミット・push・PR 作成・CI 対応の修正コミット等）を `WORKTREE_DIR` で実行する**。`cd "${WORKTREE_DIR}"` するか、各 git コマンドに `git -C "${WORKTREE_DIR}"` を付ける。`HEAD_BRANCH` / `HEAD_SHA` は worktree 側の値で更新しておく。
+
+- worktree はスキル終了後も削除しない（CI 修正やレビュー対応で引き続き使うため）。Step 12 の最終報告で worktree のパスと、不要になったときの削除コマンド `git worktree remove "<WORKTREE_DIR>"` を案内する。
 
 > ベースブランチ上に他人の未 push コミットがある可能性は低いが、念のため新ブランチ作成前に `git log origin/${BASE_BRANCH}..HEAD --oneline` で差分コミットの有無を確認しておくとよい。差分があればユーザーに「main にローカル先行コミットが N 件あります。ブランチに移してよいですか？」と 1 行確認する。
 
@@ -411,6 +466,8 @@ CI の結果を含めて最終サマリを出力する。
 - CI: 3 件成功（lint / test / build）
 - CI 対応: lint エラーを修正して 1 コミット追加（abc1234）
 ```
+
+Step 2 で worktree を作成した場合は `- worktree: .claude/worktrees/<dir>（不要になったら git worktree remove で削除）` の行を追加する。
 
 CI が設定されていない場合は `- CI: 設定なし`、未解決の失敗が残っている場合は失敗チェック名・原因・未対応の理由を明記する。
 
