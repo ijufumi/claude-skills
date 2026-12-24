@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: GitHub の Pull Request を作成するスキル。カレントブランチのコミット内容を要約し、マージ先ブランチ（未指定時は main / master を自動検出）に対する PR を作成してリンクを返す。実行前にマージ先ブランチ・PR タイトル・本文をユーザーに提示して確認を取り、承認後に PR を作成する。PR 作成後は、変更内容を説明する Artifact（claude.ai 上の Web ページ。既定で本人のみ閲覧可）を公開してリンクを返す。GitHub 操作は MCP（`mcp__github__create_pull_request` など）が使える場合は MCP を優先し、使えない場合は `gh` CLI にフォールバックする。ユーザーが「PR 作成」「PR を作って」「プルリクエスト作成」「create PR」「open a PR」「プルリク出して」「PR にして」「MR 作成」「この変更で PR」「現在のブランチで PR」などに言及した場合にこのスキルを使うこと。ブランチをプッシュしていない場合は先にプッシュ可否をユーザーに確認してから push も含めて行う。Draft PR / Ready PR の選択やテンプレート（.github/PULL_REQUEST_TEMPLATE.md）の有無も考慮する。PR 作成後は CI（GitHub Actions 等のチェック）の完了を待って結果を確認し、失敗した場合はログから原因を調査して修正方針を提示、ユーザー承認後に修正コミットの push や再実行まで対応する。
+description: GitHub の Pull Request を作成するスキル。カレントブランチのコミット内容を要約し、マージ先ブランチ（未指定時は main / master を自動検出）に対する PR を作成してリンクを返す。実行前にマージ先ブランチ・PR タイトル・本文をユーザーに提示して確認を取り、承認後に PR を作成する。PR 作成後は、変更内容を説明するレポートを GitHub の Pull request artifacts として PR の Artifacts タブに公開する。GitHub 操作は MCP（`mcp__github__create_pull_request` など）が使える場合は MCP を優先し、使えない場合は `gh` CLI にフォールバックする。ユーザーが「PR 作成」「PR を作って」「プルリクエスト作成」「create PR」「open a PR」「プルリク出して」「PR にして」「MR 作成」「この変更で PR」「現在のブランチで PR」などに言及した場合にこのスキルを使うこと。ブランチをプッシュしていない場合は先にプッシュ可否をユーザーに確認してから push も含めて行う。Draft PR / Ready PR の選択やテンプレート（.github/PULL_REQUEST_TEMPLATE.md）の有無も考慮する。PR 作成後は CI（GitHub Actions 等のチェック）の完了を待って結果を確認し、失敗した場合はログから原因を調査して修正方針を提示、ユーザー承認後に修正コミットの push や再実行まで対応する。
 ---
 
 # PR 作成スキル
@@ -14,7 +14,7 @@ GitHub 上に Pull Request を作成するためのスキル。カレントブ�
 - 以下のいずれかが利用可能であること:
   - **推奨**: GitHub MCP サーバー（`mcp__github__create_pull_request`, `mcp__github__get_file_contents`, `mcp__github__list_pull_requests` など）
   - **フォールバック**: `gh` CLI（`gh auth login` 済み、`repo` スコープ以上）
-- （任意）Artifact を公開できるツール（`Artifact` ツール、または `mcp__claude-artifacts__publish_files` / `mcp__claude-artifacts__publish_version` など）。無い場合は Step 11 のみスキップし、PR 作成と CI 確認は通常どおり行う
+- （任意）Pull request artifacts の公開手段: GitHub MCP の `mcp__github__pull_request_artifact_write`、または `gh` CLI の拡張機能 `github/gh-pr-artifact`。無い場合は Step 11 のみスキップし、PR 作成と CI 確認は通常どおり行う
 
 > GitHub MCP が使える場合は必ず MCP を優先すること。同じセッション内で MCP と `gh` を混在させるのは避け、原則どちらか一方に統一する。
 
@@ -270,7 +270,7 @@ PR タイトルのルール:
 
 ```
 以下の内容で PR を作成します。修正したい箇所があれば指示してください（そのまま OK なら「OK」などと返してください）。
-PR 作成後に、内容を説明する Artifact（既定で本人のみ閲覧可）も公開します。不要なら教えてください。
+PR 作成後に、内容を説明する Artifact「pr-overview」も PR の Artifacts タブに公開します（PR の閲覧者が見られます）。不要なら教えてください。
 
 マージ先: main ← feat/create-pr-skill
 タイトル: feat: PR 作成 skill を追加
@@ -282,7 +282,7 @@ PR 作成後に、内容を説明する Artifact（既定で本人のみ閲覧�
 ---
 ```
 
-Artifact の行は、公開ツールが使えない場合やユーザーが既に不要と伝えている場合は省く。ユーザーが修正を依頼した場合はタイトル・本文を差し替えて再提示する。承認が取れたら次に進む。
+Artifact の行は、公開手段が無い場合やユーザーが既に不要と伝えている場合は省く。ユーザーが修正を依頼した場合はタイトル・本文を差し替えて再提示する。承認が取れたら次に進む。
 
 ## Step 8: リモートへの push 確認
 
@@ -368,7 +368,7 @@ PR URL はこの時点ですぐに報告し、続けて Step 11 の Artifact 公
 
 ## Step 11: PR の内容を説明する Artifact の公開
 
-変更の全体像（背景・変更前後の違い・主要な変更・影響範囲・レビューの進め方）を説明する Web ページを作り、Artifact として公開して URL を報告する。**実施前に必ず [references/pr-artifact.md](references/pr-artifact.md) を読み、その手順に従う**。公開ツールが無い・ユーザーが不要と伝えている・機密らしき値を含む場合は公開せず、理由を 1 行で伝えて Step 12 へ進む。
+変更の全体像（背景・変更前後の違い・主要な変更・影響範囲・レビューの進め方）を説明するレポートを作り、GitHub の [Pull request artifacts](https://docs.github.com/ja/pull-requests/reference/pull-request-artifacts) として PR の **Artifacts** タブに公開する（claude.ai の Artifact や Actions の workflow artifact ではない）。**実施前に必ず [references/pr-artifact.md](references/pr-artifact.md) を読み、その手順に従う**。公開手段が無い・ユーザーが不要と伝えている・機密らしき値を含む場合は公開せず、理由を 1 行で伝えて Step 12 へ進む。
 
 ## Step 12: CI の結果確認と対応
 
@@ -453,7 +453,7 @@ MCP の場合は `mcp__github__get_job_logs`（`failed_only: true`）等、Actio
 
 分類ごとの対応:
 
-- **PR の変更に起因**: 修正を実装し、ローカルで該当コマンド（テスト / lint 等）が通ることを確認したうえで、コミットメッセージ案を提示してから commit → 通常の `git push`（force push はしない）。修正によって PR の説明内容が変わった場合は、`references/pr-artifact.md` の 11-3 に従って Artifact も更新する。push 後は 12-2 に戻って再度 CI を待つ。
+- **PR の変更に起因**: 修正を実装し、ローカルで該当コマンド（テスト / lint 等）が通ることを確認したうえで、コミットメッセージ案を提示してから commit → 通常の `git push`（force push はしない）。push 後は、`references/pr-artifact.md` の 11-3 に従って Artifact も最新の HEAD に更新し、12-2 に戻って再度 CI を待つ。
 - **一時的な失敗**: 失敗ジョブのみの再実行を提案する（`gh run rerun "${RUN_ID}" --repo "${REPO}" --failed`）。承認後に実行し、12-2 に戻る。
 - **既存の失敗 / PR と無関係**: 修正はせず、その根拠（ベースブランチでも失敗している等）と合わせて報告する。PR 内で直すかどうかはユーザーに判断を委ねる。
 - **設定・権限の問題**: コードでは解決できないため、必要な設定（シークレット登録等）を案内して報告に留める。
@@ -470,14 +470,14 @@ CI の結果を含めて最終サマリを出力する。
 ✅ PR を作成し、CI はすべて成功しました
 
 - URL: https://github.com/ijufumi/claude-skills/pull/42
-- 説明ページ: <Artifact の URL>（本人のみ閲覧可。共有はページの共有メニューから）
+- Artifact: pr-overview（PR の Artifacts タブ）
 - CI: 3 件成功（lint / test / build）
 - CI 対応: lint エラーを修正して 1 コミット追加（abc1234）
 ```
 
 Step 2 で worktree を作成した場合は `- worktree: .claude/worktrees/<dir>（不要になったら git worktree remove で削除）` の行を追加する。
 
-Artifact を公開しなかった場合は `- 説明ページ: なし（<理由>）` と記載する。CI が設定されていない場合は `- CI: 設定なし`、未解決の失敗が残っている場合は失敗チェック名・原因・未対応の理由を明記する。
+Artifact を公開しなかった場合は `- Artifact: なし（<理由>）` と記載する。CI が設定されていない場合は `- CI: 設定なし`、未解決の失敗が残っている場合は失敗チェック名・原因・未対応の理由を明記する。
 
 この出力をもってスキルを終了する。レビュー依頼・マージ・追加のコメント投稿までは行わない（必要ならユーザーが別途依頼する）。
 
@@ -489,8 +489,8 @@ Artifact を公開しなかった場合は `- 説明ページ: なし（<理由>
 - **CI 対応も承認制**: Step 12 での修正コミット・push・ジョブ再実行は、都度ユーザーの承認を得てから行う。テストを削除・スキップしたり lint ルールを無効化したりして CI を通すような修正は、ユーザーの明示指示がない限り行わない。
 - **force push は勝手にやらない**: 既定は通常 push。`--force` / `--force-with-lease` はユーザーの明示指示がある場合のみ。
 - **勝手なブランチ操作をしない**: `git pull` / `git rebase` / `git reset` / ベースブランチの `git merge` などはユーザー承認なしに実行しない。behind の場合は状況を報告して判断を仰ぐ。
-- **Artifact の共有範囲を広げない**: Step 11 の Artifact は本人のみ閲覧可のまま公開し、共有や PR への URL 記載はユーザーの判断に委ねる。
+- **Artifact は PR の閲覧者に見える**: Step 7 で公開を伝えて承認を得てから公開する。`gh` 拡張機能のインストールもユーザーの承認を得てから行う。
 - **PR 本文・Artifact に機密を書かない**: 差分に API キー・パスワード・トークンらしき文字列が含まれていた場合は、本文にも Artifact にも転記せず、ユーザーに「機密らしき値が差分に含まれています。PR 作成前に履歴から除去を推奨します」と警告する。
 - **存在しない事実を書かない**: 動作確認・テスト追加など、コミット・差分から読み取れない内容は PR 本文にも Artifact にも書かない。「未確認」「該当なし」と素直に記載する。
 - **言語**: リポジトリの既存 PR の言語（英語 / 日本語）に揃える。直近の PR を数件参照して判断する。明確でなければユーザーの対話言語に合わせる。
-- **MCP と gh の混在回避**: 同じセッション内では原則どちらか一方に統一する（例外: MCP に CI ログ取得手段が無い場合の Step 12 のログ取得のみ）。
+- **MCP と gh の混在回避**: 同じセッション内では原則どちらか一方に統一する（例外: MCP に CI ログ取得手段が無い場合の Step 12 のログ取得、MCP に Artifact の公開手段が無い場合の Step 11 の公開のみ）。
